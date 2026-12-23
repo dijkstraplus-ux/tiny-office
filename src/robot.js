@@ -49,6 +49,7 @@ function prop(name) {
     const b = new Batch()
     if (name === 'paper') { b.box(0, 0, 0, 0.36, 0.46, 0.012, '#FFFFFF', { r: 0.005 }); for (let i = 0; i < 4; i++) b.box(-0.03, 0.12 + i * 0.075, 0.009, 0.22, 0.02, 0.006, '#B9C0D0', { r: 0.002 }); b.box(0.08, 0.04, 0.009, 0.11, 0.05, 0.006, '#FF6B57', { r: 0.002 }) }
     if (name === 'result') { b.box(0, 0, 0, 0.5, 0.36, 0.02, '#2FB37E', { r: 0.03 }); b.box(0, 0.03, 0.012, 0.44, 0.3, 0.01, '#FFFFFF', { r: 0.02 }); b.box(-0.07, 0.1, 0.022, 0.13, 0.05, 0.01, '#2FB37E', { r: 0.004, rz: -0.8 }); b.box(0.045, 0.13, 0.022, 0.24, 0.05, 0.01, '#2FB37E', { r: 0.004, rz: 0.85 }) }
+    if (name === 'glass') { b.ring(0, -0.2, 0, 0.12, 0.024, '#2D3550'); b.cyl(0, -0.21, 0, 0.11, 0.012, '#BFE9FF', { rx: Math.PI / 2 }); b.cyl(0, -0.06, 0, 0.022, 0.13, '#C98E55', { n: 10 }) }
     if (name === 'cup') { b.cyl(0, 0, 0, 0.065, 0.12, '#FFFFFF', { rt: 0.08 }); b.cyl(0, 0.105, 0, 0.066, 0.01, '#7A4B2E'); b.ring(0.09, 0.06, 0, 0.035, 0.012, '#FFFFFF') }
     if (name === 'rod') { b.pill(0, 0.0, 0.5, 0.014, 1.05, '#B9793F', { rx: Math.PI / 2 - 0.5 }) }
     if (name === 'phone') { b.box(0, 0, 0, 0.14, 0.24, 0.025, '#20263A', { r: 0.02 }); b.box(0, 0.02, -0.014, 0.115, 0.2, 0.006, '#8FE3FF', { r: 0.01 }) }
@@ -79,6 +80,10 @@ export const POSES = {
   walk: (t) => { const s = Math.sin(t * 11); return { y: Math.abs(s) * 0.045, roll: s * 0.06, llx: s * 0.75, lrx: -s * 0.75, alx: -s * 0.6, arx: s * 0.6, hz: -s * 0.04, face: 'focus' } },
   run: (t) => { const s = Math.sin(t * 21); return { y: Math.abs(s) * 0.09, lean: 0.22, roll: s * 0.08, llx: s * 1.05, lrx: -s * 1.05, alx: -2.75 + s * 0.35, arx: -2.75 - s * 0.35, alz: -0.62, arz: 0.62, al: 1.5, ar: 1.5, face: 'sweat', sweat: true } },
   type: (t, r) => { const a = t * 15 + r * 9, rest = Math.sin(t * 0.55 + r * 20) > 0.93; return { sit: 1, y: 0.09, lean: 0.07, hx: 0.13 + Math.sin(t * 1.7 + r) * 0.025, hy: Math.sin(t * 0.8 + r * 7) * 0.12, alx: -1.12 + (rest ? 0 : Math.sin(a) * 0.13), arx: -1.12 + (rest ? 0 : Math.sin(a + 2.2) * 0.13), alz: 0.2, arz: -0.2, face: Math.sin(t * 0.8 + r * 7) > 0.75 ? 'look' : 'focus' } },
+  // What it is at, when Mira tells: chin in hand, a glass over the page, hammering at a command.
+  think: (t, r) => ({ sit: 1, y: 0.09, lean: 0.02, hx: -0.12, hy: Math.sin(t * 0.5 + r * 6) * 0.35, hz: 0.14, alx: -1.05, alz: 0.3, arx: -1.5, arz: -0.75 + Math.sin(t * 3) * 0.05, ar: 1.0, face: Math.sin(t * 0.5 + r * 6) > 0 ? 'look' : 'focus', dots: true }),
+  hunt: (t, r) => ({ sit: 1, y: 0.09, lean: 0.12, hx: 0.12, hy: Math.sin(t * 1.3 + r * 6) * 0.4, alx: -1.1, alz: 0.2, arx: -1.7, arz: -0.25 + Math.sin(t * 1.3 + r * 6) * 0.35, ar: 1.35, face: 'wow', hold: 'glass' }),
+  hammer: (t, r) => { const a = t * 24 + r * 9; return { sit: 1, y: 0.09 + Math.abs(Math.sin(a / 2)) * 0.02, lean: 0.12, hx: 0.12, alx: -1.12 + Math.sin(a) * 0.24, arx: -1.12 + Math.sin(a + 2.4) * 0.24, alz: 0.2, arz: -0.2, face: 'focus' } },
   fake: (t, r) => { const a = t * 34 + r; return { sit: 1, y: 0.09, lean: 0.12, hx: 0.1, hy: Math.sin(t * 7 + r * 5) > 0 ? 0.32 : -0.32, alx: -1.12 + Math.sin(a) * 0.3, arx: -1.12 + Math.sin(a + 2) * 0.3, alz: 0.2, arz: -0.2, face: 'sweat', sweat: true } },
   slump: (t) => ({ sit: 1, lean: 0.42, hx: 0.42 + Math.sin(t * 1.4) * 0.02, hz: 0.12, alx: -1.5, arx: -1.5, alz: -0.5, arz: 0.5, face: 'cross' }),
   queue: (t, r) => { const h = Math.max(0, Math.sin(t * 3.1 + r * 9)); const hop = Math.sin(t * 0.9 + r * 9) > 0.6 ? h : 0; return { y: hop * 0.1, alx: -1.3 - hop * 0.5, arx: -1.3 - hop * 0.5, alz: 0.34, arz: -0.34, hx: -0.1, hz: Math.sin(t * 1.6 + r) * 0.07, llx: 0, lrx: Math.max(0, Math.sin(t * 7)) * -0.18, face: 'plead', hold: 'paper' } },
@@ -101,7 +106,7 @@ export const POSES = {
   study: (t, r) => ({ sit: 1, lean: 0, hx: 0.12, hy: Math.sin(t * 8 + r * 5) * 0.05, alx: -1.45, arx: -1.45, alz: 0.42, arz: -0.42, face: 'sweat', hold: 'book', flip: true, sweat: true }),
   chat: (t, r) => ({ sit: 1, lean: 0, hy: r > 0.5 ? 0.75 : -0.75, hz: Math.sin(t * 2.4 + r * 9) * 0.1, arx: -1.0 + Math.sin(t * 3.3 + r) * 0.3, alx: -0.9, alz: 0.2, arz: -0.2, face: Math.sin(t * 1.4 + r * 7) > 0 ? 'happy' : 'chill' }),
 }
-const RIGHT_HAND = { cup: 1, rod: 1, paddle: 1, pencil: 1 }
+const RIGHT_HAND = { glass: 1, cup: 1, rod: 1, paddle: 1, pencil: 1 }
 const FAST = { alx: 1, arx: 1, alz: 1, arz: 1, llx: 1, lrx: 1, y: 1 }
 
 export class Robot {
@@ -140,7 +145,7 @@ export class Robot {
     this.held = null; this.heldName = name || ''
     if (!name) return
     const m = this.held = prop(name)
-    if (RIGHT_HAND[name]) { this.armR.add(m); m.position.set(0, -0.28, 0.04); if (name === 'cup') m.rotation.x = 1.05; if (name === 'rod') m.rotation.x = 1.05; if (name === 'paddle') m.rotation.x = 1.4; if (name === 'pencil') { m.rotation.x = 0.7; m.position.set(0, -0.3, 0.06) } }
+    if (RIGHT_HAND[name]) { this.armR.add(m); m.position.set(0, -0.28, 0.04); if (name === 'cup') m.rotation.x = 1.05; if (name === 'glass') { m.rotation.x = -1.25; m.position.set(0, -0.3, 0.02) } if (name === 'rod') m.rotation.x = 1.05; if (name === 'paddle') m.rotation.x = 1.4; if (name === 'pencil') { m.rotation.x = 0.7; m.position.set(0, -0.3, 0.06) } }
     else if (name === 'result') { this.torso.add(m); m.position.set(0, this.build.tall + 0.04, 0.08); m.rotation.x = -0.08 }
     else if (name === 'carton') { this.group.add(m); m.position.set(0, 0, 0) }
     else if (name === 'flower') { this.torso.add(m); m.position.set(0.17, 0.22, this.build.chest + 0.05) }

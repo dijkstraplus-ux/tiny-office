@@ -1,6 +1,6 @@
 {
   "name": "tiny-office",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Watch your agents at work in a tiny 3D office or classroom: who is busy, who is waiting for you, and who is slacking off. Take a photo or record a clip to share.",
   "author": {
     "name": "fulin",
@@ -18,7 +18,8 @@
       "descriptionZh": "把每个会话变成一个小角色，在迷你办公室或教室里上班：谁在干活、谁在等你、谁做完了、谁在摸鱼，一眼就知道。还能喊一声「老板来了」，拍照、录视频发出去。",
       "category": "appearance",
       "permissions": [
-        "session:read"
+        "session:read",
+        "session:activity"
       ],
       "contributes": {
         "apps": [

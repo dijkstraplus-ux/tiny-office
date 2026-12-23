@@ -12,6 +12,7 @@ export class Fx {
   every(a, key, gap, t) { const k = '_' + key; if (t - (a[k] ?? -9) < gap) return false; a[k] = t; return true }
   from(a, t) {
     const f = a.robot.fx, c = a.robot.crown(v); if (!f || a.grow < 0.6) return
+    if (f.dots && this.every(a, 'd', 1.5, t)) for (let i = 0; i < 3; i++) this.add({ type: 'think', x: c.x + 0.5 + i * 0.12, y: c.y - 0.12 + i * 0.12, z: c.z, vy: 0.05, life: 1.3, size: 0.06 + i * 0.035 })
     if (f.zzz && this.every(a, 'z', 0.95, t)) this.add({ type: 'z', x: c.x + 0.18, y: c.y - 0.1, z: c.z, vx: 0.16, vy: 0.42, life: 2, size: 0.2 + Math.random() * 0.1, rot: -0.2 })
     if (f.note && this.every(a, 'n', 0.62, t)) this.add({ type: Math.random() < 0.5 ? 'note' : 'note2', x: c.x + (Math.random() - 0.5) * 0.7, y: c.y, z: c.z, vx: (Math.random() - 0.5) * 0.3, vy: 0.55, life: 1.4, size: 0.26, color: ['#FF7F6E', '#5B8DEF', '#FFC53D', '#3FBF9B'][Math.floor(Math.random() * 4)] })
     if (f.sweat && this.every(a, 's', 0.26, t)) this.add({ type: 'drop', x: c.x + (Math.random() - 0.5) * 0.5, y: c.y - 0.1, z: c.z, vx: (Math.random() - 0.5) * 1.4, vy: 1.3, g: -4.6, life: 0.6, size: 0.13 })
@@ -29,12 +30,25 @@ export class Fx {
       else if (p.type === 'note' || p.type === 'note2') { c.font = `800 ${s * 1.2}px ${FONT}`; c.lineWidth = s * 0.16; c.strokeStyle = '#fff'; c.lineJoin = 'round'; const g = p.type === 'note' ? '♪' : '♫'; c.strokeText(g, 0, 0); c.fillStyle = p.color; c.fillText(g, 0, 0) }
       else if (p.type === 'drop') { c.fillStyle = '#6CCBFF'; c.strokeStyle = '#fff'; c.lineWidth = s * 0.14; c.beginPath(); c.moveTo(0, -s * 0.75); c.quadraticCurveTo(s * 0.62, s * 0.2, 0, s * 0.45); c.quadraticCurveTo(-s * 0.62, s * 0.2, 0, -s * 0.75); c.fill(); c.stroke() }
       else if (p.type === 'smoke') { c.globalAlpha = fade * (p.light ? 0.8 : 0.5); c.fillStyle = p.light ? '#ffffff' : '#5A5F70'; c.beginPath(); c.arc(0, 0, s * (0.5 + k * 1.1), 0, 7); c.fill() }
+      else if (p.type === 'think') { c.fillStyle = '#ffffff'; c.strokeStyle = 'rgba(45,53,80,.35)'; c.lineWidth = Math.max(1, s * 0.12); c.beginPath(); c.arc(0, 0, s, 0, 7); c.fill(); c.stroke() }
       else if (p.type === 'steam') { c.globalAlpha = fade * 0.55; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(Math.sin(p.age * 6) * s * 0.4, 0, s * (0.5 + k * 0.5), 0, 7); c.fill() }
       else if (p.type === 'bit') { c.fillStyle = p.color; c.fillRect(-s / 2, -s / 3, s, s * 0.62) }
       c.restore()
     }
   }
 }
+
+/** The kind of thing it is at, as a small mark in a 10-unit box round (x, y). */
+const MARKS = {
+  thinking: (c) => { for (const d of [-3.4, 0, 3.4]) { c.beginPath(); c.arc(d, 0, 1.15, 0, 7); c.fill() } },
+  files: (c) => { c.beginPath(); c.moveTo(1.4, -4.6); c.lineTo(-3.4, -4.6); c.lineTo(-3.4, 4.6); c.lineTo(3.6, 4.6); c.lineTo(3.6, -2.2); c.lineTo(1.4, -4.6); c.moveTo(-1.4, 0); c.lineTo(1.6, 0); c.moveTo(-1.4, 2.3); c.lineTo(1.6, 2.3); c.stroke() },
+  command: (c) => { c.beginPath(); c.moveTo(-4, -3.2); c.lineTo(-0.8, 0); c.lineTo(-4, 3.2); c.moveTo(0.6, 3.4); c.lineTo(4.4, 3.4); c.stroke() },
+  search: (c) => { c.beginPath(); c.arc(-0.8, -0.8, 3.3, 0, 7); c.moveTo(1.7, 1.7); c.lineTo(4.4, 4.4); c.stroke() },
+  web: (c) => { c.beginPath(); c.arc(0, 0, 4.5, 0, 7); c.moveTo(-4.5, 0); c.lineTo(4.5, 0); c.stroke(); c.beginPath(); c.ellipse(0, 0, 2, 4.5, 0, 0, 7); c.stroke() },
+  tool: (c) => { c.beginPath(); c.moveTo(-4, 4); c.lineTo(0.6, -0.6); c.moveTo(4.4, -2.6); c.arc(2.2, -2.2, 2.3, -0.2, 4.9); c.stroke() },
+  agents: (c) => { for (const d of [-2.4, 2.4]) { c.beginPath(); c.arc(d, -2, 1.7, 0, 7); c.stroke(); c.beginPath(); c.arc(d, 4.4, 2.6, Math.PI * 1.08, Math.PI * 1.92); c.stroke() } },
+}
+function mark(c, k, x, y, s) { c.save(); c.translate(x, y); c.scale(s / 10, s / 10); c.lineWidth = 1.5; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = '#1F7FD0'; MARKS[k](c); c.restore() }
 
 const clip = (c, s, max) => { if (c.measureText(s).width <= max) return s; let a = 0, b = s.length; while (a < b) { const m = (a + b + 1) >> 1; if (c.measureText(s.slice(0, m) + '…').width <= max) a = m; else b = m - 1 } return s.slice(0, a).trimEnd() + '…' }
 
@@ -59,14 +73,14 @@ export function drawOverlay(c, view, stage, o) {
   if (o.names) for (const { a, x, y } of items) {
     if (a.path || a.row.status === 'idle' && stage.hovered !== a) continue
     const title = tagOf(a); c.font = `600 ${fs * 0.86}px ${FONT}`
-    const text = clip(c, title, fs * (stage.hovered === a ? 22 : 8.2)), w = c.measureText(text).width + fs * (stage.faces?.get(a.row.assistant?.id) ? 2 : 1.75), h = fs * 1.6, b = [x - w / 2, y - h - fs * 0.1, x + w / 2, y - fs * 0.1]
+    const text = clip(c, title, fs * (stage.hovered === a ? 22 : 8.2)), does = a.row.status === 'running' && MARKS[a.row.activity] ? a.row.activity : null, w = c.measureText(text).width + fs * (stage.faces?.get(a.row.assistant?.id) ? 2 : 1.75) + (does ? fs * 1.3 : 0), h = fs * 1.6, b = [x - w / 2, y - h - fs * 0.1, x + w / 2, y - fs * 0.1]
     if (a.bubble && a.bubble.until > t || a.row.status === 'waiting') continue
     const face = stage.faces?.get(a.row.assistant?.id)
     if (!free(b) && stage.hovered !== a) continue
     boxes.push(b); c.save(); c.shadowColor = 'rgba(25,20,60,.2)'; c.shadowBlur = fs * 0.5; c.shadowOffsetY = 1; c.fillStyle = 'rgba(255,255,255,.94)'; c.beginPath(); c.roundRect(b[0], b[1], w, h, h / 2); c.fill(); c.shadowColor = 'transparent'
     c.fillStyle = a.row.status === 'error' ? '#FF5A4A' : agentLook(a.row.agent).color; c.beginPath(); c.arc(b[0] + fs * 0.78, b[1] + h / 2, fs * (face ? 0.58 : 0.27), 0, 7); c.fill()
     if (face) { c.save(); c.clip(); c.drawImage(face, b[0] + fs * 0.2, b[1] + h / 2 - fs * 0.58, fs * 1.16, fs * 1.16); c.restore() }
-    c.fillStyle = '#2D3550'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(text, b[0] + fs * (face ? 1.5 : 1.26), b[1] + h / 2 + fs * 0.04); c.restore()
+    c.fillStyle = '#2D3550'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(text, b[0] + fs * (face ? 1.5 : 1.26), b[1] + h / 2 + fs * 0.04); if (does) mark(c, does, b[2] - fs * 1.05, b[1] + h / 2, fs * 1.02); c.restore()
   }
   const asks = []
   for (const { a, x, y } of items) {

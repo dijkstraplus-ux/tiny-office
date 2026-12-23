@@ -44,7 +44,7 @@ export class Crew {
         else { a.x = this.room.enter.x; a.z = this.room.enter.z; robot.group.position.set(a.x, 0, a.z); a.grow = 0; this.place(a, false) }
       } else {
         const was = a.row.status; a.row = row
-        if (was !== row.status) this.changed(a, was)
+        if (was !== row.status) this.changed(a, was); else this.act(a)
       }
       i++
     }
@@ -62,6 +62,9 @@ export class Crew {
     } else this.place(a, false)
   }
 
+  /** At its desk, it does what its session is at. */
+  act(a) { if (row(a) === 'running' && !a.path && !a.cheer && !this.alerted && a.goal && BUSY.has(a.robot.pose)) { a.robot.setPose(doing(a), a.goal.seatH || 0); this.refreshDesks() } }
+
   /** Give the worker the place its state asks for. */
   place(a, now) {
     const st = row(a), room = this.room
@@ -73,7 +76,7 @@ export class Crew {
       spot = room.corner.length ? room.corner.find(s => !s.by || s.by === a) : null
       if (!spot) spot = { ...this.desk(a), pose: 'slump' }
     } else if (st === 'done') spot = { ...this.desk(a), pose: 'present', seatH: 0 }
-    else if (st === 'running') spot = { ...this.desk(a) }
+    else if (st === 'running') spot = { ...this.desk(a), pose: doing(a) }
     else if (room.idle.length) spot = room.idle.find(s => !s.by || s.by === a)
     else { const p = room.idlePoses[hash(a.key) % room.idlePoses.length]; spot = { ...this.desk(a), pose: p } }
     if (!spot) spot = { ...this.desk(a), pose: 'napDesk' }
@@ -108,7 +111,7 @@ export class Crew {
     for (let i = 1; i < q.length; i++) if (q[i].by && !q[i - 1].by) { const a = q[i].by; this.take(a, q[i - 1], now); i = 0 }
   }
   refreshDesks() {
-    for (const d of this.room.desks) if (d.laptop) { const a = d.by, here = a && !a.path; d.laptop.set(here && a.robot.pose === 'slump' ? 'error' : here && (a.robot.pose === 'type' || a.robot.pose === 'fake') ? 'on' : 'off', a?.robot.color) }
+    for (const d of this.room.desks) if (d.laptop) { const a = d.by, here = a && !a.path; d.laptop.set(here && a.robot.pose === 'slump' ? 'error' : here && (BUSY.has(a.robot.pose) || a.robot.pose === 'fake') ? 'on' : 'off', a?.robot.color) }
   }
 
   // ---- the boss is coming -------------------------------------------------------------------------------------------
@@ -161,3 +164,6 @@ export class Crew {
   }
 }
 const row = (a) => a.row.status
+const DOES = { thinking: 'think', search: 'hunt', web: 'hunt', command: 'hammer' }, BUSY = new Set(['type', 'write', 'think', 'hunt', 'hammer'])
+/** Without a word from Mira (or in one it does not know), plain work: typing, or writing in class. */
+function doing(a) { return DOES[a.row.activity] || (a.robot.scarf.visible ? 'write' : 'type') }

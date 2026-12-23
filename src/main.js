@@ -3,7 +3,7 @@ import { Demo } from './demo.js'
 import { agentLook } from './robot.js'
 import { CH, CW, card, clipType, film, nextCaption, save } from './share.js'
 import { Stage } from './stage.js'
-import { W, setLang } from './words.js'
+import { W, actWord, setLang } from './words.js'
 import { icons } from './icons.js'
 
 const space = window.space, app = document.getElementById('app')
@@ -68,7 +68,7 @@ function showWho(a) {
   cardBox.replaceChildren(...[
     el('div', 'wt', {}, r.title || W('untitled')),
     el('div', 'wm', {}, faces.get(r.assistant?.id) ? el('img', 'av', { src: faces.get(r.assistant.id).src, alt: '' }) : el('i', 'dot', { style: `background:${look.color}` }), el('span', '', {}, [r.assistant?.name, look.name, r.folder].filter(Boolean).join(' · '))),
-    el('div', 'ws ' + r.status, {}, el('b', '', {}, W({ running: 'stRunning', waiting: 'stWaiting', error: 'stError', idle: 'stIdle', done: 'stDone' }[r.status])), el('span', '', {}, ago(r.updatedAt))),
+    el('div', 'ws ' + r.status, {}, el('b', '', {}, (r.status === 'running' && actWord(r.activity)) || W({ running: 'stRunning', waiting: 'stWaiting', error: 'stError', idle: 'stIdle', done: 'stDone' }[r.status])), el('span', '', {}, ago(r.updatedAt))),
     demo ? null : el('button', 'go', { type: 'button', onclick: () => { space.ui.openSession(r.key); hideWho() } }, W({ waiting: 'goAnswer', done: 'goLook' }[r.status] || 'openSession')),
     btn('x', 'x', W('close'), hideWho)].filter(Boolean))
   cardBox.hidden = false; placeWho()
@@ -146,10 +146,12 @@ async function boot() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) stage.fps = 12
   const size = () => { const r = app.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; app.classList.toggle('narrow', r.width < 560); stage.inset = r.width < 560 ? { top: 104, bottom: 84, side: 8 } : { top: 60, bottom: 84, side: 18 }; stage.resize(Math.round(r.width), Math.round(r.height)); if (stage.room && !stage.elsewhere) stage.paint() }
   size(); st.seats = 0; st.rows = []
+  // Watch first: what a session is at is told only to a page that is watching.
+  space?.sessions.watch(() => { if (!st.demo) load() })
   if (space) await load(); else enterDemo()
   size(); drawBar(); stage.start(); new ResizeObserver(size).observe(app)
   const run = (on) => { if (on) { stage.start(); if (!st.demo) load() } else if (!stage.elsewhere) stage.stop() }
-  space?.sessions.watch(() => { if (!st.demo) load() }); space?.ui.onVisible(run); if (space && space.ui.visible() === false) run(false)
+  space?.ui.onVisible(run); if (space && space.ui.visible() === false) run(false)
   setInterval(() => { if (stage.raf && !st.demo) load() }, 60_000)
   gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stage.stop() }); gl.addEventListener('webglcontextrestored', () => stage.start())
 }

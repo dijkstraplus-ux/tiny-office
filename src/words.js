@@ -15,6 +15,7 @@ const D = {
   openSession: ['打开会话', 'Open session'], goAnswer: ['去处理', 'Go answer'], goLook: ['去看看', 'Have a look'], close: ['关闭', 'Close'],
   untitled: ['没有标题的会话', 'Untitled session'],
   stRunning: ['正在干活', 'Working'], stWaiting: ['在等你处理', 'Waiting for you'], stError: ['中断了', 'Stopped with an error'], stIdle: ['没在干活', 'Idle'], stDone: ['做完了，等你看', 'Finished — have a look'],
+  acts: { thinking: ['在想', 'Thinking'], files: ['在读写文件', 'Working on files'], command: ['在跑命令', 'Running a command'], search: ['在找东西', 'Searching'], web: ['在上网查', 'On the web'], tool: ['在用工具', 'Using a tool'], agents: ['在带帮手', 'Working with helpers'] },
   justNow: ['刚刚有动静', 'Active just now'], minAgo: ['{n} 分钟前有动静', 'Active {n} min ago'], hourAgo: ['{n} 小时前有动静', 'Active {n} h ago'],
   empty: ['还没有人来上班', 'Nobody is at work yet'], tryDemo: ['看看演示', 'See a demo'], demoOn: ['演示数据', 'Demo data'], leaveDemo: ['退出演示', 'Leave demo'],
   more: ['还有 {n} 个没坐下', '{n} more not shown'],
@@ -28,6 +29,9 @@ const D = {
   csum: ['{a} 个在写作业', '{a} studying'], csumW: ['{a} 个举手', '{a} with hands up'], csumI: ['{a} 个开小差', '{a} off task'], csumE: ['{a} 个罚站', '{a} in trouble'], csumD: ['{a} 个交卷', '{a} handed in'],
 }
 export const W = (k, v) => { let s = (D[k] || [k, k])[zh ? 0 : 1]; if (v) for (const n in v) s = s.replace(`{${n}}`, v[n]); return s }
+
+/** What it is at, in words; nothing for a kind it has no word for. */
+export const actWord = (k) => D.acts[k]?.[zh ? 0 : 1] || ''
 
 const SAY = {
   waiting: [['老板，签个字', '就等您一句话了', '您看这样行吗', '批一下嘛', '老板在吗'], ['Boss, sign here?', 'Just need a yes', 'Is this OK?', 'Got a minute?']],
