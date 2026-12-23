@@ -7,7 +7,7 @@ const pad = (n) => String(n).padStart(2, '0')
 
 export function summary(stage) {
   const n = stage.counts, c = stage.room.id === 'classroom' ? 'c' : ''
-  return [[n.running, 'sum'], [n.waiting, 'sumW'], [n.idle, 'sumI'], [n.error, 'sumE']].filter(([v]) => v).map(([v, k]) => W(c + k, { a: v })).join('  ·  ')
+  return [[n.running, 'sum'], [n.waiting, 'sumW'], [n.done, 'sumD'], [n.idle, 'sumI'], [n.error, 'sumE']].filter(([v]) => v).map(([v, k]) => W(c + k, { a: v })).join('  ·  ')
 }
 const fit = (c, text, size, weight, max) => { let s = size; do { c.font = `${weight} ${s}px ${FONT}`; s -= 2 } while (s > 24 && c.measureText(text).width > max); return s + 2 }
 

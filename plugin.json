@@ -1,6 +1,6 @@
 {
   "name": "tiny-office",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Watch your agents at work in a tiny 3D office or classroom: who is busy, who is waiting for you, and who is slacking off. Take a photo or record a clip to share.",
   "author": {
     "name": "fulin",
@@ -15,7 +15,7 @@
       "engines": ">=0.0.910",
       "displayName": "Tiny Office",
       "displayNameZh": "摸鱼办公室",
-      "descriptionZh": "把每个会话变成一个小机器人，在迷你办公室或教室里上班：谁在干活、谁在等你、谁在摸鱼，一眼就知道。还能喊一声「老板来了」，拍照、录视频发出去。",
+      "descriptionZh": "把每个会话变成一个小角色，在迷你办公室或教室里上班：谁在干活、谁在等你、谁做完了、谁在摸鱼，一眼就知道。还能喊一声「老板来了」，拍照、录视频发出去。",
       "category": "appearance",
       "permissions": [
         "session:read"
@@ -40,8 +40,8 @@
       "screenshots": [
         {
           "src": "pro.mira/assets/shot-1.png",
-          "caption": "Every session is a little robot: working at a desk, queueing for your yes, or slacking off until the boss walks in",
-          "captionZh": "每个会话是一个小机器人：在工位干活、排队等你点头，或者摸鱼摸到老板进门"
+          "caption": "Every session is a little character: working at a desk, queueing for your yes, or slacking off until the boss walks in",
+          "captionZh": "每个会话是一个小角色：在工位干活、排队等你点头，或者摸鱼摸到老板进门"
         },
         {
           "src": "pro.mira/assets/shot-2.png",

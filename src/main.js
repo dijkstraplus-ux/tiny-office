@@ -30,7 +30,7 @@ function drawBar() {
 }
 function drawCounts(c, hidden) {
   const cls = st.room === 'classroom', cell = (k, n, word) => el('button', 'count ' + k, { type: 'button', disabled: n ? null : '', onclick: () => cycle(k) }, el('b', '', {}, String(n)), el('span', '', {}, word))
-  counts.replaceChildren(...[['waiting', c.waiting, W(cls ? 'cWait' : 'wait')], ['running', c.running, W(cls ? 'cWork' : 'work')], ['error', c.error, W(cls ? 'cErr' : 'err')], ['idle', c.idle, W(cls ? 'cSlack' : 'slack')]].filter(([k, n]) => n || k === 'running' || k === 'idle').map(a => cell(...a)), ...(hidden > 0 ? [el('span', 'hid', {}, W('more', { n: hidden }))] : []))
+  counts.replaceChildren(...[['waiting', c.waiting, W(cls ? 'cWait' : 'wait')], ['done', c.done, W(cls ? 'cDone' : 'done')], ['running', c.running, W(cls ? 'cWork' : 'work')], ['error', c.error, W(cls ? 'cErr' : 'err')], ['idle', c.idle, W(cls ? 'cSlack' : 'slack')]].filter(([k, n]) => n || k === 'running' || k === 'idle').map(a => cell(...a)), ...(hidden > 0 ? [el('span', 'hid', {}, W('more', { n: hidden }))] : []))
   demoMark.replaceChildren(...(st.demo ? [el('span', '', {}, W('demoOn')), el('button', '', { type: 'button', onclick: leaveDemo }, W('leaveDemo'))] : [])); demoMark.hidden = !st.demo
 }
 const keep = (k, v) => space?.storage.set('view-' + k, v).catch(() => {})
@@ -47,10 +47,13 @@ function apply() {
   const none = !r.rows.length; empty.hidden = !none; if (none) empty.replaceChildren(el('p', '', {}, W(st.failed ? 'loadFail' : 'empty')), el('button', '', { type: 'button', onclick: st.failed ? load : enterDemo }, W(st.failed ? 'retry' : 'tryDemo')))
   if (picked) { const a = stage.crew.map.get(picked.key); a ? showWho(a) : hideWho() }
 }
+// The assistants' own pictures, asked for once each. A Mira that has none to give answers with a refusal, and the dot stays.
+const faces = new Map(), asked = new Set()
+function meet() { for (const { assistant: a } of st.rows) { if (!a || asked.has(a.id) || !space.sessions.avatar) continue; asked.add(a.id); space.sessions.avatar(a.id).then(src => { if (!src) return; const i = new Image(); i.onload = () => faces.set(a.id, i); i.src = src }).catch(() => {}) } }
 let busy = false, again = false
 async function load() {
   if (busy) { again = true; return } busy = true
-  try { const r = await space.sessions.list({ limit: 100 }); st.rows = r?.sessions || []; st.failed = false } catch (e) { st.failed = !st.rows.length; console.warn('sessions', e?.code || e) }
+  try { const r = await space.sessions.list({ limit: 100 }); st.rows = (r?.sessions || []).map(x => x.unread && x.status === 'idle' ? { ...x, status: 'done' } : x); st.failed = false; meet() } catch (e) { st.failed = !st.rows.length; console.warn('sessions', e?.code || e) }
   busy = false; if (stage && !st.demo) apply(); else if (!stage) drawList()
   if (again) { again = false; setTimeout(load, 400) }
 }
@@ -64,9 +67,9 @@ function showWho(a) {
   picked = a; stage.picked = a; const r = a.row, look = agentLook(r.agent), demo = r.key.startsWith('demo-')
   cardBox.replaceChildren(...[
     el('div', 'wt', {}, r.title || W('untitled')),
-    el('div', 'wm', {}, el('i', 'dot', { style: `background:${look.color}` }), el('span', '', {}, [look.name, r.folder].filter(Boolean).join(' · '))),
-    el('div', 'ws ' + r.status, {}, el('b', '', {}, W({ running: 'stRunning', waiting: 'stWaiting', error: 'stError', idle: 'stIdle' }[r.status])), el('span', '', {}, ago(r.updatedAt))),
-    demo ? null : el('button', 'go', { type: 'button', onclick: () => { space.ui.openSession(r.key); hideWho() } }, W(r.status === 'waiting' ? 'goAnswer' : 'openSession')),
+    el('div', 'wm', {}, faces.get(r.assistant?.id) ? el('img', 'av', { src: faces.get(r.assistant.id).src, alt: '' }) : el('i', 'dot', { style: `background:${look.color}` }), el('span', '', {}, [r.assistant?.name, look.name, r.folder].filter(Boolean).join(' · '))),
+    el('div', 'ws ' + r.status, {}, el('b', '', {}, W({ running: 'stRunning', waiting: 'stWaiting', error: 'stError', idle: 'stIdle', done: 'stDone' }[r.status])), el('span', '', {}, ago(r.updatedAt))),
+    demo ? null : el('button', 'go', { type: 'button', onclick: () => { space.ui.openSession(r.key); hideWho() } }, W({ waiting: 'goAnswer', done: 'goLook' }[r.status] || 'openSession')),
     btn('x', 'x', W('close'), hideWho)].filter(Boolean))
   cardBox.hidden = false; placeWho()
 }
@@ -127,7 +130,7 @@ function openClip() {
 
 // ---- no 3D: the same facts as a list ---------------------------------------------------------------------------------
 function drawList() {
-  const r = roster(st.rows, 60); app.replaceChildren(el('div', 'plain', {}, el('p', '', {}, W('noGl')), ...r.rows.map(x => el('button', x.status, { type: 'button', onclick: () => space.ui.openSession(x.key) }, el('i', 'dot', { style: `background:${agentLook(x.agent).color}` }), el('b', '', {}, x.title || W('untitled')), el('span', '', {}, W({ running: 'stRunning', waiting: 'stWaiting', error: 'stError', idle: 'stIdle' }[x.status]))))))
+  const r = roster(st.rows, 60); app.replaceChildren(el('div', 'plain', {}, el('p', '', {}, W('noGl')), ...r.rows.map(x => el('button', x.status, { type: 'button', onclick: () => space.ui.openSession(x.key) }, el('i', 'dot', { style: `background:${agentLook(x.agent).color}` }), el('b', '', {}, x.title || W('untitled')), el('span', '', {}, W({ running: 'stRunning', waiting: 'stWaiting', error: 'stError', idle: 'stIdle', done: 'stDone' }[x.status]))))))
 }
 
 // ---- go ------------------------------------------------------------------------------------------------------------
@@ -138,7 +141,8 @@ async function boot() {
   if (room === 'classroom') st.room = room; if (light === 'day' || light === 'night') st.light = light; if (names === false) st.names = false
   document.title = W('name')
   try { stage = new Stage(gl, flat) } catch (e) { console.warn('webgl', e); stage = null; await load(); space?.sessions.watch(load); return }
-  stage.lightMode = st.light; stage.names = st.names; stage.onTick = tick; stage.onLight = (night) => app.classList.toggle('night', night)
+  if (location.hash.includes('debug')) window.__office = { stage, st, apply, enterDemo, film, card }
+  stage.lightMode = st.light; stage.names = st.names; stage.faces = faces; stage.onTick = tick; stage.onLight = (night) => app.classList.toggle('night', night)
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) stage.fps = 12
   const size = () => { const r = app.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return; app.classList.toggle('narrow', r.width < 560); stage.inset = r.width < 560 ? { top: 104, bottom: 84, side: 8 } : { top: 60, bottom: 84, side: 18 }; stage.resize(Math.round(r.width), Math.round(r.height)); if (stage.room && !stage.elsewhere) stage.paint() }
   size(); st.seats = 0; st.rows = []

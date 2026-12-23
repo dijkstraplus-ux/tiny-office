@@ -4,13 +4,14 @@ import { Robot } from './robot.js'
 import { say } from './words.js'
 
 const DAY = 864e5
-const RANK = { waiting: 0, running: 1, error: 2, idle: 3 }
+// `done`: finished, and you have not looked at it yet.
+const RANK = { waiting: 0, done: 1, running: 2, error: 3, idle: 4 }
 
 /** The sessions worth a place in the room: everything live, and what moved in the last day. */
 export function roster(rows, max = 24, now = Date.now()) {
-  const live = rows.filter(r => r && r.key && RANK[r.status] !== undefined && (r.status === 'running' || r.status === 'waiting' || now - (r.updatedAt || 0) < DAY))
+  const live = rows.filter(r => r && r.key && RANK[r.status] !== undefined && (r.status === 'running' || r.status === 'waiting' || r.status === 'done' || now - (r.updatedAt || 0) < DAY))
   live.sort((a, b) => RANK[a.status] - RANK[b.status] || (b.updatedAt || 0) - (a.updatedAt || 0))
-  const counts = { running: 0, waiting: 0, error: 0, idle: 0 }; for (const r of live) counts[r.status]++
+  const counts = { running: 0, waiting: 0, done: 0, error: 0, idle: 0 }; for (const r of live) counts[r.status]++
   // Leave some room for the ones having fun: a wall of desks says less than a room with both.
   const busy = live.filter(r => r.status !== 'idle').slice(0, max), idle = live.filter(r => r.status === 'idle').slice(0, Math.min(10, max - Math.min(busy.length, max)))
   return { rows: [...busy, ...idle], counts, hidden: live.length - busy.length - idle.length }
@@ -36,7 +37,7 @@ export class Crew {
     for (const row of rows) {
       let a = this.map.get(row.key)
       if (!a) {
-        const robot = new Robot(row.key, row.agent); robot.scarf.visible = !!this.room.scarves
+        const robot = new Robot(row); robot.scarf.visible = !!this.room.scarves
         a = { key: row.key, row, robot, rand: rng(hash(row.key) ^ 77), spot: null, path: null, yaw: 0, cheer: 0, grow: first ? -i * 0.045 : 1, seed: (hash(row.key) % 997) / 997 }
         this.map.set(row.key, a); this.stage.scene.add(robot.group); robot.hit.userData.actor = a
         if (first) this.place(a, true)
@@ -55,7 +56,7 @@ export class Crew {
 
   changed(a, was) {
     if (this.alerted) return // sorted out when the boss has left
-    if (row(a) === 'idle' && (was === 'running' || was === 'waiting')) {
+    if ((row(a) === 'idle' || row(a) === 'done') && (was === 'running' || was === 'waiting')) {
       a.cheer = 2.6; this.stage.fx.confetti(a.robot.crown(new THREE.Vector3())); a.bubble = { text: say('done', a.rand()), until: this.stage.t + 2.6, kind: 'good' }
       if (this.room.scarves) a.robot.gift = 'flower'
     } else this.place(a, false)
@@ -71,7 +72,8 @@ export class Crew {
     } else if (st === 'error') {
       spot = room.corner.length ? room.corner.find(s => !s.by || s.by === a) : null
       if (!spot) spot = { ...this.desk(a), pose: 'slump' }
-    } else if (st === 'running') spot = { ...this.desk(a) }
+    } else if (st === 'done') spot = { ...this.desk(a), pose: 'present', seatH: 0 }
+    else if (st === 'running') spot = { ...this.desk(a) }
     else if (room.idle.length) spot = room.idle.find(s => !s.by || s.by === a)
     else { const p = room.idlePoses[hash(a.key) % room.idlePoses.length]; spot = { ...this.desk(a), pose: p } }
     if (!spot) spot = { ...this.desk(a), pose: 'napDesk' }
@@ -141,7 +143,7 @@ export class Crew {
       const turn = Math.atan2(Math.sin(a.want - a.yaw), Math.cos(a.want - a.yaw)); a.yaw += turn * (1 - Math.exp(-12 * dt))
       a.grow = Math.min(1, a.grow + dt * 2.6); const g = a.grow <= 0 ? 0.0001 : 1 + 2.2 * (a.grow - 1) ** 3 + 1.2 * (a.grow - 1) ** 2
       const R = a.robot; R.group.position.set(a.x, 0, a.z); R.group.rotation.y = a.yaw; R.group.scale.setScalar(Math.max(0.0001, g)); R.update(t, dt)
-      const lit = this.stage.picked === a ? 1 : row(a) === 'waiting' && !a.path ? 0.42 + Math.sin(t * 4) * 0.2 : this.stage.hovered === a ? 0.5 : 0
+      const lit = this.stage.picked === a ? 1 : (row(a) === 'waiting' || row(a) === 'done') && !a.path ? 0.42 + Math.sin(t * 4) * 0.2 : this.stage.hovered === a ? 0.5 : 0
       R.halo.material.opacity += (lit - R.halo.material.opacity) * 0.2
       this.stage.fx.from(a, t, dt)
     }
@@ -152,7 +154,7 @@ export class Crew {
     this.next -= dt
     if (this.next < 0 && !this.alerted) {
       this.next = 3.2 + Math.random() * 2.4; const c = !!this.room.scarves
-      const pool = this.list.filter(a => !a.path && !a.cheer && !(a.bubble && a.bubble.until > t) && row(a) !== 'waiting' && a !== this.chatter)
+      const pool = this.list.filter(a => !a.path && !a.cheer && !(a.bubble && a.bubble.until > t) && row(a) !== 'waiting' && row(a) !== 'done' && a !== this.chatter)
       const a = pool[Math.floor(Math.random() * pool.length)]
       if (a) { this.chatter = a; const s = row(a); a.bubble = { text: say(s === 'error' ? (c ? 'punish' : 'error') : s === 'running' ? (c ? 'runningC' : 'running') : c ? 'idleC' : 'idle', Math.random()), until: t + 2.8, kind: s === 'error' ? 'bad' : 'plain' } }
     }

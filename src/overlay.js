@@ -47,6 +47,9 @@ function bubble(c, x, y, text, kind, fs, k, shift = 0) {
   c.shadowColor = 'transparent'; c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cx, by + h / 2 + fs * 0.05); c.restore()
 }
 
+/** The assistant's name goes first: whose work it is, then what. */
+const tagOf = (a) => [a.row.assistant?.name, (a.row.title || W('untitled')).replace(/\s+/g, ' ')].filter(Boolean).join(' · ')
+
 /** Draws the flat layer for one view. `o.names`: task names on; `o.fs`: base font size in this canvas's own pixels. */
 export function drawOverlay(c, view, stage, o) {
   const t = stage.t, fs = o.fs; stage.fx.draw(c, view)
@@ -55,13 +58,15 @@ export function drawOverlay(c, view, stage, o) {
   // Tags first, bubbles over them.
   if (o.names) for (const { a, x, y } of items) {
     if (a.path || a.row.status === 'idle' && stage.hovered !== a) continue
-    const title = (a.row.title || W('untitled')).replace(/\s+/g, ' '); c.font = `600 ${fs * 0.86}px ${FONT}`
-    const text = clip(c, title, fs * (stage.hovered === a ? 22 : 8.2)), w = c.measureText(text).width + fs * 1.75, h = fs * 1.6, b = [x - w / 2, y - h - fs * 0.1, x + w / 2, y - fs * 0.1]
+    const title = tagOf(a); c.font = `600 ${fs * 0.86}px ${FONT}`
+    const text = clip(c, title, fs * (stage.hovered === a ? 22 : 8.2)), w = c.measureText(text).width + fs * (stage.faces?.get(a.row.assistant?.id) ? 2 : 1.75), h = fs * 1.6, b = [x - w / 2, y - h - fs * 0.1, x + w / 2, y - fs * 0.1]
     if (a.bubble && a.bubble.until > t || a.row.status === 'waiting') continue
+    const face = stage.faces?.get(a.row.assistant?.id)
     if (!free(b) && stage.hovered !== a) continue
     boxes.push(b); c.save(); c.shadowColor = 'rgba(25,20,60,.2)'; c.shadowBlur = fs * 0.5; c.shadowOffsetY = 1; c.fillStyle = 'rgba(255,255,255,.94)'; c.beginPath(); c.roundRect(b[0], b[1], w, h, h / 2); c.fill(); c.shadowColor = 'transparent'
-    c.fillStyle = a.row.status === 'error' ? '#FF5A4A' : agentLook(a.row.agent).color; c.beginPath(); c.arc(b[0] + fs * 0.78, b[1] + h / 2, fs * 0.27, 0, 7); c.fill()
-    c.fillStyle = '#2D3550'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(text, b[0] + fs * 1.26, b[1] + h / 2 + fs * 0.04); c.restore()
+    c.fillStyle = a.row.status === 'error' ? '#FF5A4A' : agentLook(a.row.agent).color; c.beginPath(); c.arc(b[0] + fs * 0.78, b[1] + h / 2, fs * (face ? 0.58 : 0.27), 0, 7); c.fill()
+    if (face) { c.save(); c.clip(); c.drawImage(face, b[0] + fs * 0.2, b[1] + h / 2 - fs * 0.58, fs * 1.16, fs * 1.16); c.restore() }
+    c.fillStyle = '#2D3550'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(text, b[0] + fs * (face ? 1.5 : 1.26), b[1] + h / 2 + fs * 0.04); c.restore()
   }
   const asks = []
   for (const { a, x, y } of items) {
@@ -69,10 +74,11 @@ export function drawOverlay(c, view, stage, o) {
     else if (a.row.status === 'waiting' && !a.path && !a.cheer) {
       // In the line only the first one talks; the others show a mark.
       const front = !stage.room.queue.length || stage.room.queue[0].by === a, pop = 1 + Math.max(0, Math.sin(t * 3 + a.seed * 9)) * 0.05
-      c.font = `700 ${fs}px ${FONT}`; const line = o.names ? clip(c, (a.row.title || W('untitled')).replace(/\s+/g, ' '), fs * 12) : say(stage.room.queue.length ? 'waiting' : 'raise', a.seed), half = c.measureText(line).width / 2 + fs, room = !asks.some(q => Math.abs(q[0] - x) < q[2] + half && Math.abs(q[1] - y) < fs * 2.1)
+      c.font = `700 ${fs}px ${FONT}`; const line = o.names ? clip(c, tagOf(a), fs * 12) : say(stage.room.queue.length ? 'waiting' : 'raise', a.seed), half = c.measureText(line).width / 2 + fs, room = !asks.some(q => Math.abs(q[0] - x) < q[2] + half && Math.abs(q[1] - y) < fs * 2.1)
       if (stage.hovered === a || front && room) { asks.push([x, y, half]); bubble(c, x, y, line, 'need', fs, pop, stage.room.queue.length ? 1 : 0) }
       else bubble(c, x, y, '!', 'need', fs, pop)
     }
   }
+  for (const { a, x, y } of items) if (a.row.status === 'done' && !a.path && !a.cheer && !(a.bubble && a.bubble.until > t) && !o.names) bubble(c, x, y - fs * 0.9, say('ready', a.seed), 'good', fs, 1)
   if (stage.show && stage.boss.group.visible && stage.show.say && stage.show.say.until > t) { const w = stage.boss.crown(v), p = view.at(w.x, w.y, w.z); bubble(c, p.x, p.y, stage.show.say.text, 'boss', fs * 1.1, 1) }
 }
