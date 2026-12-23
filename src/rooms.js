@@ -11,16 +11,16 @@ class Room {
   constructor(w, d) {
     this.w = w; this.d = d; this.group = new THREE.Group()
     this.b = new Batch(); this.gloss = new Batch(); this.glow = new Batch(); this.sky = new Batch(); this.blobs = new Blobs()
-    this.blocks = []; this.desks = []; this.idle = []; this.queue = []; this.corner = []; this.pools = []; this.pics = []
+    this.blocks = []; this.desks = []; this.idle = []; this.queue = []; this.corner = []; this.pools = []; this.pics = []; this.panes = []; this.lamps = []
   }
   block(x0, z0, x1, z1) { this.blocks.push([Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)]) }
   pic(tex, w, h, x, y, z, ry = 0, o) { const p = picture(tex, w, h, o); p.position.set(x, y, z); p.rotation.y = ry; this.group.add(p); this.pics.push(p); return p }
   pool(x, z, r, color = '#FFC98A', y = 0.02) { this.pools.push([x, z, r, color, y]) }
   /** A window in the wall along x (`side` 'z') or along z (`side` 'x'), its centre at `at`. */
   window(side, at, y, w, h, frame = '#FFFFFF') {
-    const f = this.b, s = this.sky
+    const f = this.b
     const put = (B, a, yy, ww, hh, dep, off, col, o) => side === 'z' ? B.box(a, yy, off, ww, hh, dep, col, o) : B.box(off, yy, a, dep, hh, ww, col, o)
-    put(s, at, y, w, h, 0.02, 0.012, '#ffffff', { r: 0.005 })
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ toneMapped: false })); side === 'z' ? pane.position.set(at, y + h / 2, 0.014) : (pane.position.set(0.014, y + h / 2, at), pane.rotation.y = Math.PI / 2); const u = pane.geometry.attributes.uv, k = this.panes.length * 0.31 % 0.5; for (let i = 0; i < 4; i++) u.setX(i, k + u.getX(i) * 0.5); this.group.add(pane); this.panes.push(pane)
     put(f, at, y - 0.1, w + 0.24, 0.1, 0.24, 0.07, frame, { r: 0.03 }); put(f, at, y + h, w + 0.16, 0.08, 0.1, 0.03, frame, { r: 0.02 })
     for (const k of [-1, 0, 1]) put(f, at + k * w / 2, y, 0.07, h, 0.08, 0.03, frame, { r: 0.02 })
     put(f, at, y + h * 0.56, w, 0.05, 0.06, 0.03, frame, { r: 0.02 })
@@ -52,6 +52,7 @@ class Room {
     return this
   }
   light(l) {
+    if (l.mode !== this.mode) { this.mode = l.mode; for (const p of this.panes) { p.material.map = outside(l.mode); p.material.needsUpdate = true } }
     this.skyMat.color.set(l.window); this.glowMat.color.setScalar(l.lamp)
     for (const m of this.poolMats) m.opacity = l.pool
     for (const p of this.pics) if (p.material.isMeshBasicMaterial) p.material.opacity = l.sign
@@ -61,10 +62,21 @@ class Room {
     if (this.hh) { this.hh.rotation.z = -h * Math.PI / 6; this.mh.rotation.z = -now.getMinutes() * Math.PI / 30 }
     this.live?.(t)
   }
-  dispose() { this.group.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== clayMaterial && o.material !== glossMaterial) { if (o.material.map && o.material.map !== poolTex && o.material.map !== blobTexture()) o.material.map.dispose(); o.material.dispose() } }) }
+  dispose() { this.group.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== clayMaterial && o.material !== glossMaterial) { if (o.material.map && !Object.values(views).includes(o.material.map) && o.material.map !== poolTex && o.material.map !== blobTexture()) o.material.map.dispose(); o.material.dispose() } }) }
 }
 let poolTex = null
 const poolTexture = () => poolTex || (poolTex = canvasTexture(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 2, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.4, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128) }))
+
+/** What is outside: a mild day, a low sun, or the lights of a town. One picture for each, shared by every window. */
+const views = {}
+function outside(mode) {
+  return views[mode] || (views[mode] = canvasTexture(1024, 512, (c, w, h) => {
+    const R = rng(23), sky = { day: ['#8FD0F5', '#DDF3FF'], dusk: ['#7D6BB5', '#FFB98A'], night: ['#141B45', '#3B4C97'] }[mode], g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); c.fillStyle = g; c.fillRect(0, 0, w, h)
+    if (mode === 'night') { c.fillStyle = '#FFFFFF'; for (let i = 0; i < 90; i++) { c.globalAlpha = 0.25 + R() * 0.7; const r = R() * 2.4 + 0.8; c.beginPath(); c.arc(R() * w, R() * h * 0.62, r, 0, 7); c.fill() } c.globalAlpha = 1; for (const x of [260, 772]) { c.fillStyle = 'rgba(255,240,200,.16)'; c.beginPath(); c.arc(x, 130, 78, 0, 7); c.fill(); c.fillStyle = '#FFF3CF'; c.beginPath(); c.arc(x, 130, 46, 0, 7); c.fill(); c.fillStyle = '#1D2657'; c.beginPath(); c.arc(x + 22, 116, 40, 0, 7); c.fill() } }
+    else { c.fillStyle = mode === 'day' ? 'rgba(255,255,255,.95)' : 'rgba(255,214,190,.75)'; for (let i = 0; i < 7; i++) { const x = i * 160 + R() * 60, y = 70 + R() * 150, s = 0.8 + R() * 0.7; for (const [a, b, r] of [[0, 0, 34], [38, -14, 44], [82, 0, 34], [40, 10, 40]]) { c.beginPath(); c.arc(x + a * s, y + b * s, r * s, 0, 7); c.fill() } } }
+    for (const [far, base] of [[1, 0.62], [0, 0.74]]) for (let x = -20; x < w; x += 58 + R() * 40) { const bw = 52 + R() * 46, bh = h * (0.16 + R() * 0.2), y = h * base - bh * 0.5; c.fillStyle = { day: far ? '#A9CFE4' : '#7FB2D2', dusk: far ? '#8C6AA5' : '#5E4A86', night: far ? '#232E66' : '#161D49' }[mode]; c.beginPath(); c.roundRect(x, y, bw, h, 8); c.fill(); if (mode !== 'day') { for (let a = x + 9; a < x + bw - 12; a += 15) for (let b = y + 14; b < h; b += 20) if (R() < 0.42) { c.fillStyle = R() < 0.8 ? '#FFD88A' : '#BFE6FF'; c.fillRect(a, b, 7, 10) } } }
+  }))
+}
 
 /** The laptop on a desk: a lit dot on its lid while somebody works there. */
 function laptop(room, x, z, color) {
@@ -95,7 +107,7 @@ export function office(seats) {
   b.box(w / 2, -0.14, d / 2, w + 0.3, 0.13, d + 0.3, '#F3E2C7', { r: 0.05 })
   const planks = ['#EBD3AE', '#E7CDA5', '#EFD9B7', '#E9D0AA']
   for (let i = 0; i < Math.ceil((w - L) / 0.62); i++) { const pw = Math.min(0.62, w - L - i * 0.62); if (pw > 0.05) b.box(L + i * 0.62 + pw / 2, -0.03, d / 2, pw - 0.012, 0.03, d, planks[i % 4], { r: 0.004, seg: 1 }) }
-  b.box(L / 2, -0.03, d / 2, L, 0.032, d, '#B9DCCB', { r: 0.01 })
+  b.box(L / 2, -0.03, d / 2, L, 0.03, d, '#B9DCCB', { r: 0.004, seg: 1 })
   const wall = '#F8EFE2', skirt = '#E6CFB0', H = r.walls
   b.box(w / 2, 0, -0.1, w + 0.2, H, 0.2, wall, { r: 0.04 }); b.box(-0.1, 0, d / 2, 0.2, H, d + 0.2, '#F2E4D3', { r: 0.04 })
   b.box(w / 2, 0, 0.02, w, 0.14, 0.05, skirt, { r: 0.015 }); b.box(0.02, 0, d / 2, 0.05, 0.14, d, skirt, { r: 0.015 })
@@ -155,7 +167,7 @@ export function office(seats) {
   bean(2.75, 2.5, '#FF8E7D'); r.idle.push({ x: 2.75, z: 2.6, ry: 0.35, pose: 'phone', seatH: 0.34, order: 3 })
   // the pond: slacking off is "feeling for fish" in Chinese, so there is a pond to do it in
   const px = 3.55, pz = 5.3
-  b.lathe([[0.72, 0], [0.98, 0], [1.02, 0.12], [0.98, 0.26], [0.86, 0.28], [0.78, 0.2], [0.76, 0.1]], px, 0, pz, '#5BB8E8'); b.ring(px, 0.24, pz, 0.92, 0.075, '#FFFFFF', { rx: Math.PI / 2 }); for (let i = 0; i < 8; i++) b.ball(px + Math.cos(i * 0.785) * 0.99, 0.14, pz + Math.sin(i * 0.785) * 0.99, 0.055, i % 2 ? '#FF7F6E' : '#FFD34D', { s: [1, 1.4, 1] })
+  b.lathe([[0.72, 0], [0.98, 0], [1.02, 0.12], [0.98, 0.26], [0.86, 0.28], [0.78, 0.2], [0.76, 0.1]], px, 0, pz, '#5BB8E8', { n: 80 }); b.ring(px, 0.24, pz, 0.92, 0.075, '#FFFFFF', { rx: Math.PI / 2 }); for (let i = 0; i < 8; i++) b.ball(px + Math.cos(i * 0.785) * 0.99, 0.14, pz + Math.sin(i * 0.785) * 0.99, 0.055, i % 2 ? '#FF7F6E' : '#FFD34D', { s: [1, 1.4, 1] })
   r.gloss.cyl(px, 0.02, pz, 0.86, 0.15, '#7AD3F2', { n: 36 }); for (const [x, z, c] of [[-0.3, 0.3, '#68BE78'], [0.42, -0.2, '#7FD166']]) b.cyl(px + x, 0.172, pz + z, 0.15, 0.012, c, { n: 14 }); b.ball(px + 0.42, 0.21, pz - 0.2, 0.05, '#FF9CB5')
   r.blobs.add(px, pz, 2.7, 2.7); r.block(px - 0.9, pz - 0.9, px + 0.9, pz + 0.9)
   const stool = (x, z) => { b.cyl(x, 0.28, z, 0.2, 0.07, '#C98E55'); for (let i = 0; i < 3; i++) b.cyl(x + Math.cos(i * 2.1) * 0.12, 0, z + Math.sin(i * 2.1) * 0.12, 0.022, 0.29, '#A8733F', { n: 6 }); r.blobs.add(x, z, 0.7, 0.7) }
@@ -226,6 +238,7 @@ export function office(seats) {
     const A = r.idle.find(s => s.tag === 'pongA')?.by, B = r.idle.find(s => s.tag === 'pongB')?.by; r.ball.visible = !!(A || B)
     if (A && B) { const s = Math.sin(t * 5.2), k = s; r.ball.position.set(2.35 + k * 1.05, 0.72 + Math.abs(Math.cos(t * 5.2)) * 0.34, ty + Math.sin(t * 1.3) * 0.22) } else { const x = A ? 1.32 : 3.38; r.ball.position.set(x, 0.86 + Math.abs(Math.sin(t * 5.2)) * 0.4, ty + 0.05) }
   }
+  r.lamps = [[1.0, 1.9, 2.6], [bx - 0.4, 2.0, bz - 0.4], [L + cols * 1.0, 2.4, d * 0.42]]
   r.pretend = 'desk'
   return r.finish()
 }
@@ -308,6 +321,7 @@ export function classroom(seats) {
     boss.group.visible = k > 0.001; boss.moving = false; boss.group.scale.setScalar(0.7); boss.group.position.set(-0.52, -1.0 + k * 1.14, dz - 0.5 + Math.sin(tau * 1.3) * 0.07); boss.group.rotation.y = Math.PI / 4 + Math.sin(tau * 1.7) * 0.12
   }
   r.shots = [[-9, -8, -0.2, 0.0, w * 0.45, 0.6, d * 0.5, 1.6], [0.15, 0.9, 3.4, 4.4, 0.4, 1.3, dz + 0.5, 2.7]]
+  r.lamps = [[tx, 2.2, tz - 0.8], [w * 0.55, 2.6, d * 0.42]]
   r.pretend = 'seat'
   r.idlePoses = ['napDesk', 'comic', 'phone', 'chat', 'napDesk', 'comic']
   const base = r.light; r.light = function (l) { base.call(this, l); hall.material.color.set(l.hall) }

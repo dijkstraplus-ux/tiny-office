@@ -12,7 +12,13 @@ const euler = new THREE.Euler()
 const v = new THREE.Vector3()
 const one = new THREE.Vector3(1, 1, 1)
 
-export const clayMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 })
+export const clayMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 })
+/** The characters: smooth vinyl, a soft shine and a little light of their own so a dark room does not muddy them. */
+export const toyMaterial = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.32, emissive: '#FFFFFF', emissiveIntensity: 0 })
+// Its own colour is what glows, not white.
+toyMaterial.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor;') }
+export const eyeWhite = new THREE.MeshPhysicalMaterial({ color: '#FFFFFF', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12, emissive: '#FFFFFF', emissiveIntensity: 0.28 })
+export const eyeInk = new THREE.MeshPhysicalMaterial({ color: '#1C1917', roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 })
 export const glossMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.02 })
 
 const cache = new Map()
@@ -56,10 +62,10 @@ export class Batch {
     return this.add(once(`k${r},${h},${o.n || 20}`, () => new THREE.ConeGeometry(r, h, o.n || 20)), color, x, y + h / 2, z, o)
   }
   ring(x, y, z, r, t, color, o = {}) {
-    return this.add(once(`t${r},${t},${o.arc || 0}`, () => new THREE.TorusGeometry(r, t, 10, 28, o.arc || Math.PI * 2)), color, x, y, z, o)
+    return this.add(once(`t${r},${t},${o.arc || 0}`, () => new THREE.TorusGeometry(r, t, r > 0.5 ? 16 : 10, r > 0.5 ? 80 : 28, o.arc || Math.PI * 2)), color, x, y, z, o)
   }
   lathe(points, x, y, z, color, o = {}) {
-    return this.add(once(`l${points.join()}`, () => new THREE.LatheGeometry(points.map(p => new THREE.Vector2(p[0], p[1])), 28)), color, x, y, z, o)
+    return this.add(once(`l${o.n || 36}:${points.join()}`, () => new THREE.LatheGeometry(points.map(p => new THREE.Vector2(p[0], p[1])), o.n || 36)), color, x, y, z, o)
   }
   geometry() { return mergeGeometries(this.parts, false) }
   mesh(material = clayMaterial, { cast = true, receive = true } = {}) {
