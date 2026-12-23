@@ -1,0 +1,59 @@
+{
+  "name": "tiny-office",
+  "version": "1.0.0",
+  "description": "Watch your agents at work in a tiny 3D office or classroom: who is busy, who is waiting for you, and who is slacking off. Take a photo or record a clip to share.",
+  "author": {
+    "name": "fulin",
+    "url": "https://github.com/dijkstraplus-ux"
+  },
+  "homepage": "https://github.com/dijkstraplus-ux/tiny-office",
+  "repository": "https://github.com/dijkstraplus-ux/tiny-office",
+  "license": "MIT",
+  "extensions": {
+    "pro.mira": {
+      "apiVersion": 1,
+      "engines": ">=0.0.910",
+      "displayName": "Tiny Office",
+      "displayNameZh": "摸鱼办公室",
+      "descriptionZh": "把每个会话变成一个小机器人，在迷你办公室或教室里上班：谁在干活、谁在等你、谁在摸鱼，一眼就知道。还能喊一声「老板来了」，拍照、录视频发出去。",
+      "category": "appearance",
+      "permissions": [
+        "session:read"
+      ],
+      "contributes": {
+        "apps": [
+          {
+            "id": "office",
+            "title": "Tiny Office",
+            "titleZh": "摸鱼办公室",
+            "icon": "pro.mira/assets/icon.png",
+            "ui": "pro.mira/ui/office.html",
+            "surfaces": [
+              "desktop",
+              "web"
+            ]
+          }
+        ]
+      },
+      "icon": "pro.mira/assets/icon.png",
+      "cover": "pro.mira/assets/cover.png",
+      "screenshots": [
+        {
+          "src": "pro.mira/assets/shot-1.png",
+          "caption": "Every session is a little robot: working at a desk, queueing for your yes, or slacking off until the boss walks in",
+          "captionZh": "每个会话是一个小机器人：在工位干活、排队等你点头，或者摸鱼摸到老板进门"
+        },
+        {
+          "src": "pro.mira/assets/shot-2.png",
+          "caption": "Switch to the classroom, where the teacher watches through the back-door window",
+          "captionZh": "换到教室：班主任会从后门的窗户往里看"
+        },
+        {
+          "src": "pro.mira/assets/shot-3.png",
+          "caption": "Take a portrait photo or record a clip with your own caption; task names stay hidden unless you turn them on",
+          "captionZh": "拍一张竖版照片或录一段视频，配上自己的话；任务名默认不显示"
+        }
+      ]
+    }
+  }
+}

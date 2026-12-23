@@ -1,0 +1,16 @@
+{
+  "name": "tiny-office",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.9"
+  },
+  "version": "1.0.0",
+  "license": "MIT"
+}
