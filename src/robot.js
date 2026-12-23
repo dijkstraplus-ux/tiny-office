@@ -101,8 +101,9 @@ export const POSES = {
   chat: (t, r) => ({ sit: 1, lean: 0, hy: r > 0.5 ? 0.75 : -0.75, hz: Math.sin(t * 2.4 + r * 9) * 0.1, arx: -1.0 + Math.sin(t * 3.3 + r) * 0.3, alx: -0.9, alz: 0.2, arz: -0.2, face: Math.sin(t * 1.4 + r * 7) > 0 ? 'happy' : 'chill' }),
 }
 /** Where the hands go on a thing held in both: half the width between them, height, distance out. A pose may name a spot per hand itself. */
-const readY = (b) => Math.max(0.02, b.eyeY - 0.36), readZ = (b) => Math.max(b.chest, b.eyes[0].z) + 0.17
-const GRIPS = { result: (b) => [0.28, b.tall + 0.16, 0.12], paper: () => [0.17, 0.06, 0.43], phone: (b) => [0.12, readY(b) - 0.04, readZ(b) + 0.02], comic: (b) => [0.21, readY(b) - 0.02, readZ(b)], book: (b) => [0.25, readY(b), readZ(b)] }
+// Something to read is held under the eyes; with a school desk in front, it stands on the desk.
+const READ = { phone: 1, comic: 1, book: 1 }, readY = (b, desk) => Math.max(desk ? 0.27 : 0.02, b.eyeY - 0.36), readZ = (b) => Math.max(b.chest, b.eyes[0].z) + 0.17
+const GRIPS = { result: (b) => [0.28, b.tall + 0.16, 0.12], paper: () => [0.17, 0.06, 0.43], phone: (b, d) => [0.12, readY(b, d) - 0.04, readZ(b) + 0.02], comic: (b, d) => [0.21, readY(b, d), readZ(b)], book: (b, d) => [0.25, readY(b, d) + 0.02, readZ(b)] }
 const hand = new THREE.Vector3(), back = new THREE.Euler()
 const RIGHT_HAND = { glass: 1, cup: 1, rod: 1, paddle: 1, pencil: 1 }
 const FAST = { alx: 1, arx: 1, alz: 1, arz: 1, llx: 1, lrx: 1, y: 1 }
@@ -168,13 +169,13 @@ export class Robot {
     this.torso.rotation.set(n.lean + n.hx * 0.4, n.hy * 0.75, n.roll + n.hz * 0.62)
     this.armL.rotation.set(n.alx, 0, n.alz); this.armR.rotation.set(n.arx, 0, n.arz); for (const [p, k] of [[this.armL, n.al], [this.armR, n.ar]]) p.hand.position.set(0, -0.15 - 0.23 * (k - 1) - this.reach * 0.09, 0)
     // Both hands on what they carry, wherever the pose swings the arms.
-    const held = GRIPS[this.heldName]?.(this.build), grip = p.grip?.(this.build) || (held && [[-held[0], held[1], held[2]], held]); this.gripK = (this.gripK || 0) + ((grip ? 1 : 0) - (this.gripK || 0)) * quick; if (grip) this.lastGrip = grip
+    const held = GRIPS[this.heldName]?.(this.build, this.scarf.visible), grip = p.grip?.(this.build) || (held && [[-held[0], held[1], held[2]], held]); this.gripK = (this.gripK || 0) + ((grip ? 1 : 0) - (this.gripK || 0)) * quick; if (grip) this.lastGrip = grip
     if (this.gripK > 0.01 && this.lastGrip) for (const [p, at] of [[this.armL, this.lastGrip[0]], [this.armR, this.lastGrip[1]]]) { if (!at) continue; hand.set(...at).sub(p.position).applyEuler(back.set(-p.rotation.x, -p.rotation.y, -p.rotation.z, 'ZYX')); p.hand.position.lerp(hand, this.gripK) }
     this.reach = clamp((Math.abs(n.alx) + Math.abs(n.arx)) / 2, 0, 1)
     this.hip.visible = !(this.pose === 'hide' && n.y < -0.12)
     this.legL.rotation.x = n.llx + SIT * this.sitK; this.legR.rotation.x = n.lrx + SIT * this.sitK
     this.hold(this.gift || p.hold)
-    if (this.heldName === 'book') { this.held.rotation.z = p.flip ? Math.PI : 0; this.held.position.y = readY(this.build) + (p.flip ? 0.24 : 0) }
+    if (READ[this.heldName]) { this.held.rotation.z = p.flip ? Math.PI : 0; this.held.position.y = readY(this.build, this.scarf.visible) + (p.flip ? 0.24 : 0) }
     this.nextBlink -= dt
     if (this.nextBlink < 0) { this.blinkFor = 0.13; this.nextBlink = 2 + (hash(String(t)) % 100) / 28 }
     this.blinkFor -= dt
